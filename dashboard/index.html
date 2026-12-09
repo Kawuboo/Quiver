@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiver</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2) format("woff2");font-weight:200 900;font-display:swap}
+:root{
+  --ground:#F7F7F5;--surface:#FFFFFF;--line:#E6E5E1;--ink:#191918;--muted:#6B6964;
+  --accent:#C8441A;--on-accent:#FFFFFF;--sel:#191918;--on-sel:#FFFFFF;--track:#ECEBE7;--warn:#8A5A00;
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --ground:#111110;--surface:#1A1A18;--line:#2B2A27;--ink:#EDECE8;--muted:#9C9993;
+  --accent:#FF6B3D;--on-accent:#111110;--sel:#EDECE8;--on-sel:#111110;--track:#262522;--warn:#E0B060;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --ground:#111110;--surface:#1A1A18;--line:#2B2A27;--ink:#EDECE8;--muted:#9C9993;
+  --accent:#FF6B3D;--on-accent:#111110;--sel:#EDECE8;--on-sel:#111110;--track:#262522;--warn:#E0B060;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Mona Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.tn{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"zero" 0}
+.wrap{max-width:960px;margin:0 auto;padding:32px clamp(16px,4vw,40px) 120px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:640;letter-spacing:-.02em}
+.brand svg{width:26px;height:26px;fill:currentColor}
+
+/* segmented radio groups (theme, plugin state) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px;margin:0;background:var(--surface)}
+.seg legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:40px;min-width:44px;padding:0 12px;border-radius:7px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--sel);color:var(--on-sel);font-weight:600}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.seg label:hover:not(:has(input:checked)){color:var(--ink)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.gauge{padding:28px}
+.g-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:4px}
+.g-num{font-size:clamp(44px,9vw,64px);font-weight:620;letter-spacing:-.04em;line-height:1}
+.g-saved{margin-left:auto;font-size:24px;font-weight:620;color:var(--accent);letter-spacing:-.02em}
+.bar{height:8px;border-radius:4px;background:var(--track);margin-top:22px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px;transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.g-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.muted{color:var(--muted)}.small{font-size:13px}
+
+.tools{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:28px 0 14px}
+.profiles{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:transparent;cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--sel);color:var(--on-sel);border-color:var(--sel);font-weight:600}
+.chip.ghost{border-style:dashed;color:var(--muted)}
+.search{min-height:44px;width:min(260px,100%);padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:16px}
+
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:6px 16px;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.ico{position:relative;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-weight:620;font-size:16px;color:var(--muted)}
+.ico img{position:absolute;inset:6px;width:26px;height:26px;object-fit:contain;background:var(--surface)}
+.nm{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}
+.ds{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:12px;color:var(--muted)}
+.lab{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--muted);line-height:18px;cursor:help}
+.cost{font-size:14px;text-align:right;white-space:nowrap}
+.row.changed .cost::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.empty{padding:28px 20px;color:var(--muted)}
+@media (max-width:640px){
+  .row{grid-template-columns:40px minmax(0,1fr) auto}
+  .row .seg{grid-column:1/-1;display:flex}.row .seg label{flex:1}
+  .ds{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
+
+.bar-apply{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .25s ease}
+.bar-apply.on{transform:none}
+.bar-apply .in{max-width:960px;margin:0 auto;padding:12px clamp(16px,4vw,40px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.grow{flex:1}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(10,10,9,.45)}
+.dlg{padding:24px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{margin:0;font-size:20px;font-weight:620;letter-spacing:-.02em}
+.acts{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;max-height:40vh;overflow:auto}
+.acts li{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.acts li:first-child{border-top:0}
+pre{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:auto;max-height:22vh}
+.add{color:var(--accent)}.del{color:var(--muted)}
+.err{color:var(--accent)}
+.row-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.field{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--ground);font-size:16px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(16 16) rotate(45) scale(1.18) translate(-16 -16.2)"><path d="M16 1L23 11.5L16 9L9 11.5Z M14.6 8.5H17.4V29.2L16 27.8L14.6 29.2Z M14.6 16.5V23.5L9.4 28.7V21.7Z M17.4 16.5V23.5L22.6 28.7V21.7Z"/></g></svg>Quiver</div>
+    <fieldset class="seg" id="theme"><legend>Theme</legend>
+      <label><input type="radio" name="theme" value="light">Light</label>
+      <label><input type="radio" name="theme" value="dark">Dark</label>
+      <label><input type="radio" name="theme" value="system">System</label>
+    </fieldset>
+  </header>
+
+  <section class="card gauge" aria-labelledby="g-lab">
+    <div id="g-lab" class="small muted">Loaded at startup</div>
+    <div class="g-top">
+      <span class="g-num tn" id="g-num" aria-live="polite">0</span><span class="muted">tokens</span>
+      <span class="g-saved" id="g-saved">0% saved</span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="g-bar"></i></div>
+    <div class="g-foot"><span id="g-counts"></span><span id="g-total"></span></div>
+  </section>
+
+  <div class="tools">
+    <div class="profiles" id="profiles" role="group" aria-label="Profiles"></div>
+    <label class="sr" for="q">Search plugins</label>
+    <input class="search" id="q" type="search" placeholder="Search plugins" autocomplete="off">
+  </div>
+
+  <section class="card"><ul class="list" id="list"><li class="empty">Scanning plugins…</li></ul></section>
+  <p class="small muted" style="margin-top:14px">Costs are what each plugin adds to every session (descriptions of its skills, agents and commands, about 4 characters per token). Text injected by hooks and MCP tool definitions isn't counted.</p>
+</div>
+
+<div class="bar-apply" id="applybar" role="region" aria-label="Pending changes">
+  <div class="in">
+    <span class="grow" id="pending"></span>
+    <button class="btn" type="button" id="reset">Reset</button>
+    <button class="btn" type="button" id="save">Save profile</button>
+    <button class="btn primary" type="button" id="review">Review and apply</button>
+  </div>
+</div>
+
+<dialog id="dlg-review" aria-labelledby="rv-title">
+  <form method="dialog" class="dlg" id="rv-form">
+    <h2 id="rv-title">Review changes</h2>
+    <ul class="acts" id="rv-acts"></ul>
+    <div id="rv-diff-wrap"><div class="small muted" style="margin-bottom:6px">enabledPlugins in your Claude Code settings</div><pre id="rv-diff"></pre></div>
+    <p class="small muted" id="rv-note" style="margin:0"></p>
+    <div class="row-btns">
+      <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+      <button class="btn primary" type="button" id="rv-go">Apply changes</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-save" aria-labelledby="sv-title">
+  <form class="dlg" id="sv-form">
+    <h2 id="sv-title">Save profile</h2>
+    <label class="small" for="sv-name">Name</label>
+    <input class="field" id="sv-name" maxlength="40" required autocomplete="off">
+    <ul class="acts" id="sv-list"></ul>
+    <div class="row-btns">
+      <button class="btn" type="button" id="sv-cancel">Cancel</button>
+      <button class="btn primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const LABEL = {active: "Active", stashed: "Stashed", disabled: "Disabled"};
+
+// Session token: from the URL hash on first load, then kept for reloads.
+let token = (location.hash.match(/t=([\w-]+)/) || [])[1];
+try { if (token) sessionStorage.setItem("quiver-token", token); else token = sessionStorage.getItem("quiver-token"); } catch (e) {}
+history.replaceState(null, "", location.pathname);
+const api = async (path, body) => {
+  const r = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Quiver-Token": token || "", "Content-Type": "application/json"}, body: body && JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((data.errors || [data.error || r.statusText]).join(" "));
+  return data;
+};
+
+// Theme: Light / Dark / System, remembered.
+const setTheme = t => {
+  if (t === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("quiver-theme", t); } catch (e) {}
+};
+let theme = "system"; try { theme = localStorage.getItem("quiver-theme") || "system"; } catch (e) {}
+setTheme(theme);
+document.querySelector(`#theme input[value=${theme}]`).checked = true;
+$("theme").addEventListener("change", e => setTheme(e.target.value));
+
+let plugins = [], disk = {}, states = {}, custom = {}, profile = "Current";
+const DEV = /code|dev|engineer|git|test|debug|front|review|design|plugin|mcp|skill|simplif|feature|superpower|ponytail|deploy|vercel|playground|setup/i;
+const builtin = () => ({
+  "Current": {...disk},
+  "All": Object.fromEntries(plugins.map(p => [p.id, "active"])),
+  "Dev": Object.fromEntries(plugins.map(p => [p.id, DEV.test(p.name + " " + p.description) ? "active" : p.stashable ? "stashed" : disk[p.id]])),
+  "Minimal": Object.fromEntries(plugins.map(p => [p.id, p.stashable ? "stashed" : disk[p.id]])),
+});
+const allProfiles = () => ({...builtin(), ...custom});
+
+const gatekeeper = n => n ? Math.min(256, 60 + 24 * n) : 0;  // the always-loaded quiver skill grows with the catalog
+function totals() {
+  const total = plugins.reduce((a, p) => a + p.cost, 0);
+  const n = s => plugins.filter(p => states[p.id] === s).length;
+  const now = plugins.filter(p => states[p.id] === "active").reduce((a, p) => a + p.cost, 0) + gatekeeper(n("stashed"));
+  return {total, now, active: n("active"), stashed: n("stashed"), disabled: n("disabled")};
+}
+
+let shown = 0, anim = 0;
+function renderGauge() {
+  const t = totals();
+  const pct = t.total ? Math.max(0, Math.round(100 * (1 - t.now / t.total))) : 0;
+  $("g-saved").textContent = pct + "% saved";
+  $("g-bar").style.width = (t.total ? Math.min(100, 100 * t.now / t.total) : 0) + "%";
+  $("g-counts").textContent = `${t.active} active · ${t.stashed} stashed · ${t.disabled} disabled`;
+  $("g-total").textContent = `${fmt(t.total)} with everything enabled`;
+  cancelAnimationFrame(anim);
+  if (reduced.matches) { shown = t.now; $("g-num").textContent = fmt(shown); return; }
+  const from = shown, to = t.now, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - k, 3);
+    shown = from + (to - from) * e; $("g-num").textContent = fmt(shown);
+    if (k < 1) anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+
+function renderProfiles() {
+  const names = Object.keys(allProfiles());
+  $("profiles").innerHTML = names.map(n => `<button type="button" class="chip" data-p="${esc(n)}" aria-pressed="${n === profile}">${esc(n)}</button>`).join("");
+}
+
+function labels(p) {
+  const out = [];
+  if (p.hooks) out.push(["hook", "Runs a hook at every session start, so it can't be lazy-loaded. Active or Disabled only."]);
+  if (p.mcp.length) out.push(["MCP", p.stashable
+    ? `Connectors (${p.mcp.join(", ")}) don't load while stashed. Its skills still work.`
+    : `Starts a local MCP server, so it can't be lazy-loaded. Active or Disabled only.`]);
+  return out.map(([t, why]) => `<span class="lab" title="${esc(why)}">${t}<span class="sr">: ${esc(why)}</span></span>`).join("");
+}
+
+function renderList() {
+  const q = $("q").value.trim().toLowerCase();
+  const rows = plugins.filter(p => !q || (p.name + " " + p.description).toLowerCase().includes(q));
+  $("list").innerHTML = rows.map(p => {
+    const i = plugins.indexOf(p);
+    const opts = p.stashable ? ["active", "stashed", "disabled"] : ["active", "disabled"];
+    const counts = [p.skills && `${p.skills} skill${p.skills > 1 ? "s" : ""}`, p.agents && `${p.agents} agent${p.agents > 1 ? "s" : ""}`, p.commands && `${p.commands} command${p.commands > 1 ? "s" : ""}`].filter(Boolean).join(" · ") || "No skills";
+    const ico = esc(p.name[0].toUpperCase()) + (p.has_icon ? `<img src="/icon?id=${encodeURIComponent(p.id)}" alt="" onerror="this.remove()">` : "");
+    return `<li class="row${states[p.id] !== disk[p.id] ? " changed" : ""}">
+      <span class="ico" aria-hidden="true">${ico}</span>
+      <div><div class="nm">${esc(p.name)} ${labels(p)}</div><div class="ds">${esc(p.description)}</div><div class="meta">${counts}</div></div>
+      <span class="cost tn">${fmt(p.cost)}<span class="sr"> tokens</span></span>
+      <fieldset class="seg"><legend>${esc(p.name)} state</legend>${opts.map(s =>
+        `<label><input type="radio" name="s${i}" value="${s}" data-id="${esc(p.id)}"${states[p.id] === s ? " checked" : ""}>${LABEL[s]}</label>`).join("")}</fieldset>
+    </li>`;
+  }).join("") || `<li class="empty">No plugin matches “${esc(q)}”.</li>`;
+}
+
+function changes() { return plugins.filter(p => states[p.id] !== disk[p.id]); }
+function renderBar() {
+  const c = changes().length;
+  $("applybar").classList.toggle("on", c > 0);
+  $("pending").textContent = c ? `${c} change${c > 1 ? "s" : ""} not applied` : "";
+}
+function all() { renderGauge(); renderProfiles(); renderList(); renderBar(); }
+
+$("list").addEventListener("change", e => {
+  const el = e.target; if (!el.dataset.id) return;
+  states[el.dataset.id] = el.value; profile = null;
+  el.closest(".row").classList.toggle("changed", el.value !== disk[el.dataset.id]);
+  renderGauge(); renderProfiles(); renderBar();
+});
+$("profiles").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  profile = b.dataset.p;
+  const prof = allProfiles()[profile];
+  states = Object.fromEntries(plugins.map(p => {
+    let s = prof[p.id] || disk[p.id];
+    if (s === "stashed" && !p.stashable) s = disk[p.id];
+    return [p.id, s];
+  }));
+  all();
+});
+$("q").addEventListener("input", renderList);
+$("reset").addEventListener("click", () => { states = {...disk}; profile = "Current"; all(); });
+
+// Review → confirm → apply
+$("review").addEventListener("click", async () => {
+  const want = Object.fromEntries(changes().map(p => [p.id, states[p.id]]));
+  $("rv-acts").innerHTML = "<li>Preparing…</li>"; $("rv-diff").textContent = ""; $("rv-note").textContent = "";
+  $("rv-go").disabled = true; $("rv-go").hidden = false; $("dlg-review").showModal();
+  try {
+    const pv = await api("/api/preview", {states: want});
+    $("rv-acts").innerHTML = pv.actions.map(a => `<li><strong>${esc(a.name)}</strong><span class="muted">${LABEL[a.from]} → ${LABEL[a.to]}</span></li>`).join("")
+      + pv.errors.map(e => `<li class="err">${esc(e)}</li>`).join("");
+    $("rv-diff").innerHTML = pv.diff.length ? pv.diff.map(l => `<span class="${l[0] === "+" ? "add" : "del"}">${esc(l)}</span>`).join("\n") : "No change to settings files.";
+    $("rv-note").textContent = (pv.settings.length ? `Backed up first to ~/.claude/quiver/backups: ${pv.settings.join(", ")}. ` : "")
+      + "Enable and disable go through `claude plugin`. Restart Claude Code afterwards to load the changes.";
+    $("rv-go").disabled = !pv.actions.length || pv.errors.length > 0;
+  } catch (err) { $("rv-acts").innerHTML = `<li class="err">${esc(err.message)}</li>`; }
+});
+$("rv-go").addEventListener("click", async () => {
+  $("rv-go").disabled = true; $("rv-title").textContent = "Applying…";
+  try {
+    const res = await api("/api/apply", {states: Object.fromEntries(changes().map(p => [p.id, states[p.id]]))});
+    const bad = res.results.filter(r => !r.ok);
+    $("rv-title").textContent = bad.length ? `${bad.length} change${bad.length > 1 ? "s" : ""} failed` : "Done";
+    $("rv-acts").innerHTML = res.results.map(r => `<li${r.ok ? "" : ' class="err"'}><strong>${esc(r.name)}</strong><span>${r.ok ? LABEL[r.to] : esc(r.messages.join("; "))}</span></li>`).join("");
+    $("rv-note").textContent = "Restart Claude Code to load the new plugin set." + (res.backup ? ` Settings backup: ${res.backup}` : "");
+    $("rv-diff-wrap").hidden = true; $("rv-go").hidden = true;
+    await load();
+  } catch (err) { $("rv-title").textContent = "Couldn't apply"; $("rv-note").textContent = err.message; }
+});
+$("dlg-review").addEventListener("close", () => { $("rv-title").textContent = "Review changes"; $("rv-diff-wrap").hidden = false; });
+
+// Custom profiles
+function renderSaved() {
+  $("sv-list").innerHTML = Object.keys(custom).map(n => `<li><span>${esc(n)}</span><button class="btn" type="button" data-del="${esc(n)}">Delete</button></li>`).join("");
+  $("sv-list").hidden = !Object.keys(custom).length;
+}
+$("save").addEventListener("click", () => { $("sv-name").value = ""; renderSaved(); $("dlg-save").showModal(); });
+$("sv-cancel").addEventListener("click", () => $("dlg-save").close());
+$("sv-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("sv-name").value.trim(); if (!name) return;
+  custom = (await api("/api/profiles", {name, states})).profiles; profile = name;
+  $("dlg-save").close(); renderProfiles();
+});
+$("sv-list").addEventListener("click", async e => {
+  const n = e.target.dataset.del; if (!n) return;
+  custom = (await api("/api/profiles", {name: n, delete: true})).profiles;
+  if (profile === n) profile = null;
+  renderSaved(); renderProfiles();
+});
+
+async function load() {
+  try {
+    const d = await api("/api/state");
+    plugins = d.plugins.sort((a, b) => b.cost - a.cost);
+    disk = Object.fromEntries(plugins.map(p => [p.id, p.state]));
+    states = {...disk}; custom = d.profiles || {}; profile = "Current";
+    all();
+  } catch (err) {
+    $("list").innerHTML = `<li class="empty">Couldn't reach Quiver: ${esc(err.message)}. Run /quiver again.</li>`;
+  }
+}
+load();
+}
+</script>
+</body>
+</html>

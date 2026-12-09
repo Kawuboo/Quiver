@@ -1,0 +1,1 @@
+{"name":"remotemcp","description":"Fixture with remote connectors only.","version":"1.0.0","mcpServers":{"crm":{"type":"http","url":"https://example.com/mcp"}}}
