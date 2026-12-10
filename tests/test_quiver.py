@@ -228,6 +228,39 @@ class ApplyTests(Sandbox):
         self.assertEqual(Path(saved[0]).read_text(), '{"enabledPlugins":{}}')
 
 
+class NoCliTests(Sandbox):
+    """Machines where Claude Code runs only inside the desktop app have no `claude` on PATH."""
+
+    def setUp(self):
+        super().setUp()
+        self.home = self.tmp / "userhome"
+        self.old = os.environ.get("HOME")
+        os.environ["HOME"] = str(self.home)
+        plugins = self.home / ".claude" / "plugins"
+        synced = plugins / "synced" / "org" / "abc"
+        shutil.copytree(self.plugins / "skilly", synced)
+        (plugins / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {
+            "iconic@market": [{"scope": "user", "installPath": str(self.plugins / "iconic")}]}}))
+        (self.home / ".claude" / "settings.json").write_text(json.dumps({"enabledPlugins": {"iconic@market": False}}))
+
+    def tearDown(self):
+        os.environ["HOME"] = self.old
+        super().tearDown()
+
+    def test_lists_installed_and_synced_from_disk(self):
+        found = {p["id"]: p["enabled"] for p in scanner._from_disk()}
+        self.assertEqual(found, {"iconic@market": False, "skilly@synced": True})
+
+    def test_settings_write_matches_cli(self):
+        settings = self.home / ".claude" / "settings.json"
+        ok, _ = apply_mod._settings_write("disable", "skilly@synced")
+        self.assertTrue(ok)
+        self.assertEqual(json.loads(settings.read_text())["enabledPlugins"],
+                         {"iconic@market": False, "skilly@synced": False})
+        apply_mod._settings_write("enable", "iconic@market")
+        self.assertEqual(json.loads(settings.read_text())["enabledPlugins"], {"skilly@synced": False})
+
+
 class ServerTests(Sandbox):
     def test_endpoints_and_token(self):
         import serve

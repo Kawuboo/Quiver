@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scanner  # noqa: E402
 import stash as stash_mod  # noqa: E402
-from common import quiver_home, read_json  # noqa: E402
+from common import quiver_home, read_json, write_json  # noqa: E402
 
 STATES = ("active", "stashed", "disabled")
 
@@ -88,10 +88,25 @@ def backup(cwd=None):
     return str(dest), saved
 
 
+def _settings_write(verb, pid):
+    """What `claude plugin enable|disable` does at user scope, for machines without the CLI."""
+    path = Path.home() / ".claude" / "settings.json"
+    data = read_json(path, {}) if path.exists() else {}
+    if not isinstance(data, dict):
+        return False, f"{path} is not valid JSON; left untouched."
+    plugins = data.setdefault("enabledPlugins", {})
+    if verb == "disable":
+        plugins[pid] = False
+    else:
+        plugins.pop(pid, None)
+    write_json(path, data)
+    return True, f"{verb}d {pid} in {path}"
+
+
 def _cli(verb, pid):
     exe = scanner.claude_cli()
     if not exe:
-        return False, "The `claude` command was not found on PATH."
+        return _settings_write(verb, pid)
     r = subprocess.run([exe, "plugin", verb, pid, "--json"], capture_output=True, text=True, timeout=120)
     try:
         out = json.loads(r.stdout.strip().splitlines()[-1])

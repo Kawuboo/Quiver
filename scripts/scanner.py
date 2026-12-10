@@ -161,18 +161,46 @@ def scan_plugin(root, plugin_id=None, enabled=True, scope=None):
 
 
 def claude_cli():
-    return shutil.which("claude")
+    """The `claude` executable, or None (e.g. Claude Code used only through the desktop app)."""
+    exe = shutil.which("claude")
+    if exe:
+        return exe
+    for p in (Path.home() / ".local" / "bin" / "claude.exe", Path.home() / ".local" / "bin" / "claude"):
+        if p.is_file():
+            return str(p)
+    return None
+
+
+def _from_disk():
+    """Installed plugins read from ~/.claude when the CLI isn't available."""
+    base = Path.home() / ".claude"
+    enabled = (read_json(base / "settings.json", {}) or {}).get("enabledPlugins", {}) or {}
+    out = []
+    data = read_json(base / "plugins" / "installed_plugins.json", {}) or {}
+    for pid, entries in (data.get("plugins") or {}).items():
+        for e in entries if isinstance(entries, list) else [entries]:
+            if isinstance(e, dict) and e.get("installPath"):
+                out.append({"id": pid, "scope": e.get("scope"), "installPath": e["installPath"],
+                            "enabled": enabled.get(pid, True) is not False})
+                break
+    # Plugins synced from claude.ai live under plugins/synced/<org>/<plugin>/ and are named <name>@synced.
+    for manifest in sorted((base / "plugins" / "synced").glob("*/*/.claude-plugin/plugin.json")):
+        name = (read_json(manifest, {}) or {}).get("name")
+        pid = f"{name}@synced"
+        if name and not any(p["id"] == pid for p in out):
+            out.append({"id": pid, "scope": "synced", "installPath": str(manifest.parent.parent),
+                        "enabled": enabled.get(pid, True) is not False})
+    return out
 
 
 def installed():
-    """Installed plugins as reported by `claude plugin list --json` (the source of truth for enabled state)."""
+    """Installed plugins: from `claude plugin list --json` when the CLI exists, else from ~/.claude on disk."""
     exe = claude_cli()
-    if not exe:
-        raise RuntimeError("The `claude` command was not found on PATH.")
-    out = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=60)
-    if out.returncode != 0:
-        raise RuntimeError(out.stderr.strip() or "claude plugin list failed")
-    return [p for p in json.loads(out.stdout) if p.get("installPath")]
+    if exe:
+        out = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=60)
+        if out.returncode == 0:
+            return [p for p in json.loads(out.stdout) if p.get("installPath")]
+    return _from_disk()
 
 
 def scan_all(plugin_dir=None):

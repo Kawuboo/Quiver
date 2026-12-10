@@ -97,6 +97,7 @@ On Windows use `python` or `py -3` in place of `python3`.
 
 ## Notes
 
+- No `claude` command on PATH (Claude Code used only in the desktop app)? Quiver reads plugins from `~/.claude` and writes `enabledPlugins` in `~/.claude/settings.json` itself, exactly as `claude plugin enable|disable` does, after the same backup.
 - Costs use 4 characters per token. `claude plugin details <plugin>` uses a real tokenizer and reads
   about 15% higher; the ratios between plugins hold.
 - The vault lives in `~/.claude/quiver` (or `$QUIVER_HOME`), so updating Quiver doesn't lose it.
