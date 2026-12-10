@@ -115,14 +115,6 @@ def _cli(verb, pid):
         return r.returncode == 0, (r.stderr or r.stdout).strip()
 
 
-def _remember_app_state(pid, step):
-    """The desktop app doesn't expose a plugin's on/off state on disk, so remember what we asked for."""
-    path = quiver_home() / "app_states.json"
-    states = read_json(path, {}) or {}
-    states[pid] = "disabled" if step == "disable" else "enabled"
-    write_json(path, states)
-
-
 def manual_steps(plugins, actions):
     """App-managed plugins the user must still switch on or off in the Claude app."""
     by_id = {p["id"]: p for p in plugins}
@@ -140,7 +132,6 @@ def apply(plugins, actions, cli=_cli):
         for step in a["steps"]:
             try:
                 if step in ("enable", "disable") and p.get("managed") == "app":
-                    _remember_app_state(p["id"], step)
                     msgs.append(f"manual: turn {'on' if step == 'enable' else 'off'} {p.get('label') or p['name']} "
                                 "in the Claude app, Settings > Plugins")
                     continue

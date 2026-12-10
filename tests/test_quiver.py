@@ -277,7 +277,7 @@ class NoCliTests(Sandbox):
                                   cli=lambda *a: calls.append(a) or (True, ""))
             self.assertEqual(calls, [])  # the app owns the toggle: never touch the CLI or settings
             self.assertEqual(res["manual"], [{"name": "Skilly", "turn": "off"}])
-            self.assertFalse(scanner._from_app()[0]["enabled"])
+            self.assertTrue(scanner._from_app()[0]["enabled"])  # Quiver can't switch it off, so it never claims to
         finally:
             os.environ.pop("APPDATA", None)
 

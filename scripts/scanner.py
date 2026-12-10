@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import body_first_line, claude_home, quiver_home, frontmatter, read_json, tokens, vault_dir  # noqa: E402
+from common import body_first_line, claude_home, frontmatter, read_json, tokens, vault_dir  # noqa: E402
 
 ICON_EXT = (".svg", ".png", ".webp", ".jpg", ".jpeg", ".ico", ".gif")
 ICON_FILES = ["icon", "logo", "assets/icon", "assets/logo", ".claude-plugin/icon", ".claude-plugin/logo",
@@ -206,7 +206,7 @@ def _from_app():
 
     The app turns these on and off itself, so Quiver can read and stash them but not toggle them.
     """
-    out, states = [], read_json(quiver_home() / "app_states.json", {}) or {}
+    out = []
     for root in app_dirs():
         for folder in sorted(root.glob("*/*/plugin_*")):
             # manifest ids may or may not carry the plugin_ prefix of the folder name
@@ -218,7 +218,7 @@ def _from_app():
             pid = f"{name}@app"
             out.append({"id": pid, "scope": "app", "installPath": str(folder), "managed": "app",
                         "label": label or name,
-                        "enabled": states.get(pid) != "disabled"})
+                        "enabled": True})  # the real state lives in the user's Claude account; never guess it
     return out
 
 
