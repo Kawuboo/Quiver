@@ -201,7 +201,7 @@ const DEV = /code|dev|engineer|git|test|debug|front|review|design|plugin|mcp|ski
 const builtin = () => ({
   "Current": {...disk},
   "All": Object.fromEntries(plugins.map(p => [p.id, "active"])),
-  "Dev": Object.fromEntries(plugins.map(p => [p.id, DEV.test(p.name + " " + p.description) ? "active" : p.stashable ? "stashed" : disk[p.id]])),
+  "Dev": Object.fromEntries(plugins.map(p => [p.id, DEV.test(p.name) ? "active" : p.stashable ? "stashed" : disk[p.id]])),
   "Minimal": Object.fromEntries(plugins.map(p => [p.id, p.stashable ? "stashed" : disk[p.id]])),
 });
 const allProfiles = () => ({...builtin(), ...custom});

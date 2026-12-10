@@ -112,7 +112,7 @@ class StashTests(Sandbox):
         stash.unstash("skilly")
         self.assertFalse(dest.exists())
         self.assertNotIn("skilly", (stash.vault_dir() / "CATALOG.md").read_text())
-        self.assertIn("quiver is empty", Path(os.environ["QUIVER_GATEKEEPER"]).read_text())
+        self.assertIn("Nothing is stashed yet", Path(os.environ["QUIVER_GATEKEEPER"]).read_text())
         # the source plugin is untouched
         self.assertIn("${CLAUDE_PLUGIN_ROOT}", (self.plugins / "skilly/skills/outline/SKILL.md").read_text())
 

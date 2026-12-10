@@ -112,27 +112,35 @@ def stashed():
     return out
 
 
-def _domains(items):
-    parts = []
-    for name, _, info in items:
-        words = ", ".join(c["name"].replace("-", " ") for c in (info["skills"] + info["agents"] + info["commands"])[:6])
-        parts.append(f"{name} ({words})" if words else name)
-    return parts
-
-
 def gatekeeper_description(items):
+    """Name every stashed plugin, then add its skill names round-robin while it fits the 1024-char cap."""
     if not items:
-        return ("The quiver is empty. Plugins stashed with /quiver will be listed here so they can be "
-                "loaded on demand.")
-    head = "Opens the quiver of stashed plugins and loads the one the task needs. Use for: "
-    tail = ". Check the quiver before saying a capability is unavailable."
-    domains, desc = _domains(items), ""
-    for n in range(len(domains), 0, -1):  # drop the detail of the last domains until it fits
-        listed = domains[:n] + [d.split(" (")[0] for d in domains[n:]]
-        desc = head + "; ".join(listed) + tail
-        if len(desc) <= DESC_LIMIT:
-            return desc
-    return desc[:DESC_LIMIT - 1] + "."
+        return ("Opens the Quiver dashboard (/quiver) to stash, enable or disable plugins and see the context "
+                "they cost. Nothing is stashed yet.")
+    head = "Stashed skills: "
+    tail = (". When a request matches one, invoke this skill first: it loads the full workflow. Don't answer "
+            "from general knowledge instead. Also opens the plugin dashboard (/quiver).")
+    pools = [(name, sorted((c["name"].replace("-", " ") for c in info["skills"] + info["agents"] + info["commands"]), key=len))
+             for name, _, info in items]
+    shown = [[] for _ in pools]
+
+    def render():
+        return head + "; ".join(f"{', '.join(sh)} ({n})" if sh else n for (n, _), sh in zip(pools, shown)) + tail
+
+    desc = render()
+    if len(desc) > DESC_LIMIT:
+        return desc[:DESC_LIMIT - 1] + "."
+    added = True
+    while added:
+        added = False
+        for i, (_, names) in enumerate(pools):
+            if len(shown[i]) < len(names):
+                shown[i].append(names[len(shown[i])])
+                if len(render()) > DESC_LIMIT:
+                    shown[i].pop()
+                else:
+                    added = True
+    return render()
 
 
 SKILL_TEMPLATE = """---
@@ -142,12 +150,24 @@ description: {description}
 
 # Quiver
 
+## Opened as /quiver, or asked to manage plugins
+
+Start the dashboard in the background:
+
+```
+python3 "${{CLAUDE_PLUGIN_ROOT}}/scripts/serve.py" --background
+```
+
+If `python3` isn't found (common on Windows), run the same command with `python`, then `py -3`.
+Give the user the printed URL in one line and say the server stops after 30 idle minutes.
+Changes made with Apply take effect after Claude Code is restarted.
+
+## Loading a stashed skill
+
 Some plugins are stashed in the quiver instead of loading at startup. Their skills,
 agents and commands still work: load them on demand from the vault.
 
 Vault: `{vault}`
-
-## How to use it
 
 1. Read `{vault}/CATALOG.md` (one line per stashed plugin) and pick the plugin that fits the task.
 2. Read that plugin's `INDEX.md`. It lists every skill, agent and command with its description.

@@ -1,0 +1,8 @@
+{
+  "name": "quiver",
+  "owner": { "name": "R" },
+  "description": "Quiver: keep Claude Code plugins out of context until they are needed.",
+  "plugins": [
+    { "name": "quiver", "source": "./", "description": "Keeps plugins out of context until they're needed.", "icon": "assets/icon.svg" }
+  ]
+}
