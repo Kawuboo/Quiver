@@ -1,43 +1,121 @@
 <p align="center"><img src="assets/quiver-wordmark.svg" alt="Quiver" height="48"></p>
 
-# Quiver
+<p align="center"><strong>Keep every plugin. Load only what you use.</strong><br>
+A Claude Code plugin that keeps your other plugins out of the context window until a task needs them.</p>
 
-Keeps Claude Code plugins out of your context until they're needed.
+![The Quiver dashboard](assets/screenshot-light.png)
 
-Every installed plugin loads the descriptions of its skills, agents and commands at the start of each
-session. With 28 plugins that comes to about 21,000 tokens before you've typed anything. Quiver
-moves skill-based plugins into a **quiver** (a vault on disk). Only one small skill stays loaded, and
-when a task needs a stashed skill it opens the quiver and loads the full skill.
+## Why
 
-![Quiver dashboard](assets/screenshot-light.png)
+Plugins are great until you have a lot of them. Every enabled plugin puts the descriptions of its
+skills, agents and commands, and the instructions and tools of its MCP connectors, into **every**
+session, before you type a single word. With 30 plugins that is tens of thousands of tokens on every
+new conversation:
 
-## Before and after
+- **You pay for it every time.** The same descriptions are sent again on each new session.
+- **Claude chooses worse.** Claude Code caps the list of skills it shows the model. Past that cap,
+  descriptions get cut short, so the right skill is harder to pick.
+- **You end up uninstalling** plugins you'd like to keep, just to make room.
 
-Measured on a real setup of 28 plugins (chars ÷ 4 of what Claude Code preloads):
+## What Quiver does
 
-| Setup | Loaded at every session start |
-|---|---|
-| Everything enabled | **21,451 tokens** |
-| *Dev* profile (dev plugins active, 8 stashed) | **11,807 tokens** (45% saved) |
-| *Minimal* profile (all 21 stashable plugins stashed) | **7,270 tokens** (66% saved) |
+Quiver puts plugins you don't need all the time into a **quiver**: a vault on your disk. Only one small
+skill stays loaded. Its description names every stashed skill, so when you ask for something a stashed
+plugin does, Claude opens the quiver and loads that one skill, in full, right then.
 
-Checked with `/context` in the Claude desktop app on Windows (30 plugins from the app's catalog),
-a new session before and after *Minimal*:
+- **Nothing to uninstall.** Every plugin stays one request away.
+- **Lighter sessions from the first message.** Stashed plugins cost nothing at startup.
+- **A dashboard to decide.** See what each plugin costs, pick a profile, review the exact change,
+  apply. Your choice holds for every session after that.
 
-| `/context` line | Before | After |
+## Proof
+
+A new session in the Claude desktop app with 30 plugins installed, before and after the *Minimal*
+profile, measured with Claude Code's own `/context` command:
+
+![Before and after Quiver, measured with /context](assets/before-after.png)
+
+- **9.2k fewer tokens** on the lines plugins add, on every new session (−21%).
+- **88 fewer MCP tools** loaded and 94k fewer deferred tool definitions for Claude to search.
+- **Agents cut from 27 to 13.**
+- Skills drop less, by design: the list was full and truncated before, so the room freed goes to
+  complete descriptions of the skills that remain.
+- **Stashed skills still work.** In that light session, asking *"run an SEO audit of my site"* made
+  Claude answer *"Loaded marketing/seo-audit from the quiver"* and follow the full workflow.
+
+How much you save depends on your plugins. The dashboard shows the estimate for your own setup before
+you apply anything.
+
+## Install
+
+Quiver needs **Python 3** (standard library only). On Windows: `winget install Python.Python.3.12`.
+
+**Claude desktop app**
+
+1. Plug-ins › *Add from a repository* › `Kawuboo/quiver`, then install **Quiver**.
+2. Quit the app completely (tray icon › Quit) and reopen it.
+
+**Claude Code CLI**
+
+```
+claude plugin marketplace add Kawuboo/quiver
+claude plugin install quiver@quiver
+```
+
+Then restart Claude Code. To try it without installing: `claude --plugin-dir /path/to/quiver`.
+
+## Quick start
+
+Claude loads plugins when a session starts, so Quiver changes take effect from the **next** session.
+Set it up once, before you start a project:
+
+1. In any session, type **`/quiver`**. The dashboard opens in your browser.
+2. Pick a profile, or set each plugin yourself, then click **Review and apply**.
+3. **Restart** Claude (desktop app: tray icon › Quit, then reopen) and start a **new** session.
+4. Work as usual. When you ask for something a stashed plugin does, Quiver loads it.
+
+Want to see the difference? Type `/context` in a new session before and after.
+
+You only come back to `/quiver` to change your setup: after installing new plugins, or to make a plugin
+*Active* again when you need its connectors.
+
+## The three states
+
+| State | At session start | When a task needs it |
 |---|---|---|
-| MCP server instructions | 9.2k | 4.8k |
-| Custom agents | 3.8k (27) | 1.2k (13) |
-| Skills | 9.9k | 8.6k |
-| MCP tools loaded | 20.6k (365) | 19.7k (277) |
-| MCP tools deferred | 240.6k | 146.3k |
+| **Active** | Loaded, costs tokens | Ready, with its MCP connectors |
+| **Stashed** | Not loaded | Quiver loads the skill from the vault |
+| **Disabled** | Not loaded | Unavailable until you make it Active |
 
-About 9k tokens less at every session start. Skills barely move because Claude Code caps the skills
-list: with 30 plugins it was full and truncated, so the space freed goes to fuller descriptions.
-After that, asking for an SEO audit loaded `marketing/seo-audit` from the vault.
+A stashed plugin brings back its **skills, agents and commands**, not its MCP connectors. Plugins that
+need to run at startup can only be Active or Disabled, and the dashboard says why:
 
-What remains in *Minimal* is the plugins that can't be lazy-loaded (hooks or local MCP servers,
-4,488 of them from one plugin) plus the gatekeeper skill (about 250 tokens).
+| Plugin has | States offered |
+|---|---|
+| Skills, agents or commands only | Active · Stashed · Disabled |
+| Remote MCP connectors (http) | Active · Stashed · Disabled, **MCP** label: connectors stay off while stashed |
+| Hooks | Active · Disabled, **hook** label: hooks must run at session start |
+| Local MCP servers | Active · Disabled, **MCP** label: the server must start with the session |
+
+## Profiles
+
+- **Current**: what's on disk right now.
+- **All**: everything Active.
+- **Dev**: coding plugins Active, the rest stashed.
+- **Minimal**: everything that can be stashed is stashed.
+- **Your own**: set things up, then *Save profile*. Switch in one click, for example a profile per project.
+
+## The dashboard
+
+- A live gauge: tokens loaded at startup against everything enabled, and the share saved.
+- One row per plugin with its icon, description, skill, agent and command counts, cost, and state.
+- Search, light and dark themes (or follow the system), keyboard accessible, works down to 360 px wide.
+- **Review and apply** lists every change and the exact settings diff, asks you to confirm, backs up
+  your settings, applies, and reminds you to restart.
+
+It runs on a small local server: Python standard library, `127.0.0.1` only, a random port, a secret
+token in the URL, and it stops after 30 idle minutes. Using the dashboard costs no tokens: only typing
+`/quiver` does, once.
 
 ## How it works
 
@@ -52,84 +130,30 @@ session start ──> quiver skill (one description naming every stashed skill)
               vault/marketing/skills/seo-audit/SKILL.md   loaded and followed
 ```
 
-- **Stash** copies the whole plugin into the vault (`~/.claude/quiver/vault`), rewrites
-  `${CLAUDE_PLUGIN_ROOT}` so scripts and references point at the copy, rebuilds both index levels and the
-  gatekeeper's description, then **disables** the original plugin so its descriptions stop loading.
-  Stashing again resyncs the copy.
-- **Unstash** removes the copy and re-enables the plugin.
-- **Enable / disable** go through Claude Code's own CLI (`claude plugin enable|disable <plugin>`), which
-  records the choice under `enabledPlugins` in your settings file. Quiver backs up settings files to
-  `~/.claude/quiver/backups/` before every apply.
+- **Stash** copies the whole plugin into `~/.claude/quiver/vault`, rewrites `${CLAUDE_PLUGIN_ROOT}` so
+  its scripts and references point at the copy, rebuilds the catalog and the gatekeeper's description,
+  then turns the original off so its descriptions stop loading.
+- **Unstash** removes the copy and turns the plugin back on.
+- **On and off** go through `claude plugin enable|disable`, or write `enabledPlugins` in
+  `~/.claude/settings.json` when there's no `claude` command. Plugins from the desktop app's catalog
+  are turned off for Claude Code sessions with `"<name>@inline": false`; the app's own Plug-ins page
+  may still show them on.
+- Settings files are backed up to `~/.claude/quiver/backups/` before every apply.
 
-### What can be stashed
+## Good to know
 
-| Plugin has | States offered |
-|---|---|
-| Skills, agents or commands only | Active · Stashed · Disabled |
-| Remote MCP connectors (http) | Active · Stashed · Disabled, with an **MCP** label: its connectors don't load while stashed, its skills still work |
-| Hooks | Active · Disabled (**hook** label): hooks must run at startup |
-| Local MCP servers | Active · Disabled (**MCP** label): the server must start with the session |
+- **First use of a stashed skill:** Claude Code asks permission to read the vault. Approve it, or add
+  `"Read(~/.claude/quiver/**)"` to `permissions.allow` in `~/.claude/settings.json` to skip the prompt.
+- **Updating Quiver:** the desktop app doesn't refresh marketplaces on its own. Sync the `quiver`
+  marketplace (or `claude plugin marketplace update quiver`), remove and reinstall Quiver, then restart.
+  The dashboard footer shows the version that's running.
+- **Updating a stashed plugin:** the vault keeps a copy, so run `stash.py resync` after the original
+  updates.
+- **Costs** in the dashboard use 4 characters per token. `/context` uses a real tokenizer and reads
+  somewhat higher; the ratios between plugins hold.
+- Stashed agents run through a general-purpose subagent with the agent's instructions.
 
-## Install
-
-You need Python 3 (Windows: `winget install Python.Python.3.12`).
-
-**Claude desktop app:** Plug-ins › Add from a repository › `Kawuboo/quiver`, install **Quiver**, then quit
-the app completely (tray icon › Quit) and reopen it.
-
-**Claude Code CLI:**
-
-```
-claude plugin marketplace add Kawuboo/quiver
-claude plugin install quiver@quiver
-```
-
-Restart Claude Code. To try it without installing: `claude --plugin-dir /path/to/quiver`.
-
-**Updating:** the app doesn't refresh the marketplace on its own. Sync the `quiver` marketplace
-(or `claude plugin marketplace update quiver`), remove and reinstall Quiver, then restart. The
-dashboard footer shows the version that's running.
-
-## Quick start
-
-Plugins are loaded when a session starts, so Quiver works *between* sessions, not during one.
-Set it up once, before you start working on a project:
-
-1. Open any session and type **`/quiver`**. The dashboard opens in your browser.
-2. Pick a profile (*Minimal* stashes everything that can be stashed) or set each plugin yourself,
-   then **Review and apply**.
-3. **Quit and reopen** Claude (in the desktop app, from the tray icon), then start a **new** session.
-   Type `/context` before and after to see the difference.
-4. Work as usual. Ask for something a stashed plugin does ("run an SEO audit of my site") and Quiver
-   loads that skill from the vault on the spot.
-
-Your choice is saved: every later session starts light. Come back to `/quiver` only to change it,
-for example to make a plugin *Active* again when you need its connectors (stashed plugins bring back
-their skills, not their MCP connectors), or after installing new plugins.
-
-| State | At session start | When you need it |
-|---|---|---|
-| **Active** | loaded (costs tokens) | ready |
-| **Stashed** | not loaded | Quiver loads the skill from the vault |
-| **Disabled** | not loaded | not available until you make it Active |
-
-## Use it
-
-Type **`/quiver`**. Claude starts a small local server (Python standard library
-only, `127.0.0.1`, random port, stops after 30 idle minutes) and opens the dashboard:
-
-- a live gauge of tokens loaded at startup against everything enabled;
-- profiles (*Current*, *All*, *Dev*, *Minimal* and your own saved ones) and search;
-- one row per plugin with its icon (or a monogram), description, counts, token cost and state;
-- **Review and apply** shows every change and the exact settings diff, asks for confirmation, applies,
-  and reminds you to **restart Claude Code**.
-
-Light, dark and system themes; keyboard accessible; works down to 360 px wide.
-
-The first time a stashed skill is used, Claude Code asks permission to read the vault. Approve it, or add
-`"Read(~/.claude/quiver/**)"` to `permissions.allow` in `~/.claude/settings.json` to skip the prompt.
-
-### Command line
+## Command line
 
 ```
 python3 scripts/scanner.py              # cost table of installed plugins (--json for data)
@@ -139,20 +163,8 @@ python3 scripts/stash.py resync         # re-copy every stashed plugin from its 
 python3 scripts/serve.py                # the dashboard, in the foreground
 ```
 
-The CLI stash commands only move files. Disable the original yourself with
-`claude plugin disable <plugin>` (the dashboard does both).
-
-On Windows use `python` or `py -3` in place of `python3`.
-
-## Notes
-
-- No `claude` command on PATH (Claude Code used only in the desktop app)? Quiver reads plugins from `~/.claude` and writes `enabledPlugins` in `~/.claude/settings.json` itself, exactly as `claude plugin enable|disable` does, after the same backup.
-- Plugins installed from the Claude desktop app's catalog (kept in `%APPDATA%\Claude\rpm` on Windows, `~/Library/Application Support/Claude/rpm` on macOS) show up too, and can be stashed. The app keeps its own on/off switch in your account, so Quiver turns them off for Claude Code sessions with `"<name>@inline": false` in `~/.claude/settings.json`. The app's Plug-ins page may still show them as on.
-- Costs use 4 characters per token. `claude plugin details <plugin>` uses a real tokenizer and reads
-  about 15% higher; the ratios between plugins hold.
-- The vault lives in `~/.claude/quiver` (or `$QUIVER_HOME`), so updating Quiver doesn't lose it.
-  Updating a stashed plugin's source doesn't update the copy: run `stash.py resync`.
-- Stashed agents run through a general-purpose subagent with the agent's instructions.
+The stash commands only move files: turn the original off with `claude plugin disable <plugin>`
+(the dashboard does both). On Windows, use `python` or `py -3` instead of `python3`.
 
 ## Tests
 
@@ -160,9 +172,9 @@ On Windows use `python` or `py -3` in place of `python3`.
 python3 -m unittest discover -s tests
 ```
 
-Fixture plugins cover a skills-only plugin, hooks, a local MCP server, remote MCP connectors and icons.
-The tests check the scanner, the stash/unstash round trip, that every rewritten path exists, and that
-plugins with hooks or local MCP are never offered *Stashed*.
+Fixture plugins cover skills-only plugins, hooks, local and remote MCP, icons and desktop-app plugins.
+The tests check the scanner, the stash and unstash round trip, that every rewritten path exists, that
+plugins with hooks or local MCP are never offered *Stashed*, and the settings writes.
 
 ## Credits
 
