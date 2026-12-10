@@ -146,6 +146,7 @@ pre{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;f
     <h2 id="rv-title">Review changes</h2>
     <ul class="acts" id="rv-acts"></ul>
     <div id="rv-diff-wrap"><div class="small muted" style="margin-bottom:6px">enabledPlugins in your Claude Code settings</div><pre id="rv-diff"></pre></div>
+    <div id="rv-manual" hidden><div class="small" style="margin-bottom:6px"><strong>To finish in the Claude app</strong> (Settings › Plugins)</div><ul class="acts" id="rv-manual-list"></ul></div>
     <p class="small muted" id="rv-note" style="margin:0"></p>
     <div class="row-btns">
       <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
@@ -294,6 +295,10 @@ $("q").addEventListener("input", renderList);
 $("reset").addEventListener("click", () => { states = {...disk}; profile = "Current"; all(); });
 
 // Review → confirm → apply
+const showManual = m => {
+  $("rv-manual").hidden = !m.length;
+  $("rv-manual-list").innerHTML = m.map(x => `<li><strong>${esc(x.name)}</strong><span>Turn ${x.turn}</span></li>`).join("");
+};
 $("review").addEventListener("click", async () => {
   const want = Object.fromEntries(changes().map(p => [p.id, states[p.id]]));
   $("rv-acts").innerHTML = "<li>Preparing…</li>"; $("rv-diff").textContent = ""; $("rv-note").textContent = "";
@@ -305,6 +310,7 @@ $("review").addEventListener("click", async () => {
     $("rv-diff").innerHTML = pv.diff.length ? pv.diff.map(l => `<span class="${l[0] === "+" ? "add" : "del"}">${esc(l)}</span>`).join("\n") : "No change to settings files.";
     $("rv-note").textContent = (pv.settings.length ? `Backed up first to ~/.claude/quiver/backups: ${pv.settings.join(", ")}. ` : "")
       + "Enable and disable go through `claude plugin`. Restart Claude Code afterwards to load the changes.";
+    showManual(pv.manual || []);
     $("rv-go").disabled = !pv.actions.length || pv.errors.length > 0;
   } catch (err) { $("rv-acts").innerHTML = `<li class="err">${esc(err.message)}</li>`; }
 });
@@ -315,12 +321,13 @@ $("rv-go").addEventListener("click", async () => {
     const bad = res.results.filter(r => !r.ok);
     $("rv-title").textContent = bad.length ? `${bad.length} change${bad.length > 1 ? "s" : ""} failed` : "Done";
     $("rv-acts").innerHTML = res.results.map(r => `<li${r.ok ? "" : ' class="err"'}><strong>${esc(r.name)}</strong><span>${r.ok ? LABEL[r.to] : esc(r.messages.join("; "))}</span></li>`).join("");
+    showManual(res.manual || []);
     $("rv-note").textContent = "Restart Claude Code to load the new plugin set." + (res.backup ? ` Settings backup: ${res.backup}` : "");
     $("rv-diff-wrap").hidden = true; $("rv-go").hidden = true;
     await load();
   } catch (err) { $("rv-title").textContent = "Couldn't apply"; $("rv-note").textContent = err.message; }
 });
-$("dlg-review").addEventListener("close", () => { $("rv-title").textContent = "Review changes"; $("rv-diff-wrap").hidden = false; });
+$("dlg-review").addEventListener("close", () => { $("rv-title").textContent = "Review changes"; $("rv-diff-wrap").hidden = false; showManual([]); });
 
 // Custom profiles
 function renderSaved() {

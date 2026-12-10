@@ -261,6 +261,27 @@ class NoCliTests(Sandbox):
         self.assertEqual(json.loads(settings.read_text())["enabledPlugins"], {"skilly@synced": False})
 
 
+    def test_desktop_app_plugins(self):
+        """The desktop app keeps catalog plugins in APPDATA/Claude/rpm with no on/off flag on disk."""
+        org = self.tmp / "appdata" / "Claude" / "rpm" / "acct" / "org"
+        shutil.copytree(self.plugins / "skilly", org / "plugin_01x")
+        (org / "manifest.json").write_text(json.dumps({"plugins": [
+            {"id": "plugin_01x", "displayName": "Skilly"}, {"id": "plugin_gone"}]}))
+        os.environ["APPDATA"] = str(self.tmp / "appdata")
+        try:
+            app = scanner._from_app()
+            self.assertEqual([(p["id"], p["label"], p["enabled"]) for p in app], [("skilly@app", "Skilly", True)])
+            plugins = [scanner.scan_plugin(app[0]["installPath"], "skilly@app") | {"managed": "app", "label": "Skilly"}]
+            calls = []
+            res = apply_mod.apply(plugins, apply_mod.plan(plugins, {"skilly@app": "stashed"})[0],
+                                  cli=lambda *a: calls.append(a) or (True, ""))
+            self.assertEqual(calls, [])  # the app owns the toggle: never touch the CLI or settings
+            self.assertEqual(res["manual"], [{"name": "Skilly", "turn": "off"}])
+            self.assertFalse(scanner._from_app()[0]["enabled"])
+        finally:
+            os.environ.pop("APPDATA", None)
+
+
 class ServerTests(Sandbox):
     def test_endpoints_and_token(self):
         import serve

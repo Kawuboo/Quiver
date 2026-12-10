@@ -115,6 +115,21 @@ def _cli(verb, pid):
         return r.returncode == 0, (r.stderr or r.stdout).strip()
 
 
+def _remember_app_state(pid, step):
+    """The desktop app doesn't expose a plugin's on/off state on disk, so remember what we asked for."""
+    path = quiver_home() / "app_states.json"
+    states = read_json(path, {}) or {}
+    states[pid] = "disabled" if step == "disable" else "enabled"
+    write_json(path, states)
+
+
+def manual_steps(plugins, actions):
+    """App-managed plugins the user must still switch on or off in the Claude app."""
+    by_id = {p["id"]: p for p in plugins}
+    return [{"name": by_id[a["id"]].get("label") or a["name"], "turn": "on" if "enable" in a["steps"] else "off"}
+            for a in actions if by_id[a["id"]].get("managed") == "app" and {"enable", "disable"} & set(a["steps"])]
+
+
 def apply(plugins, actions, cli=_cli):
     """Back up settings, then carry out the plan. Stops a plugin's steps at its first failure."""
     by_id = {p["id"]: p for p in plugins}
@@ -124,6 +139,11 @@ def apply(plugins, actions, cli=_cli):
         p, ok, msgs = by_id[a["id"]], True, []
         for step in a["steps"]:
             try:
+                if step in ("enable", "disable") and p.get("managed") == "app":
+                    _remember_app_state(p["id"], step)
+                    msgs.append(f"manual: turn {'on' if step == 'enable' else 'off'} {p.get('label') or p['name']} "
+                                "in the Claude app, Settings > Plugins")
+                    continue
                 if step == "stash":
                     stash_mod.stash(p["path"], p["id"])
                 elif step == "unstash":
@@ -141,13 +161,15 @@ def apply(plugins, actions, cli=_cli):
                     msgs.append("rolled back stash")
                 break
         results.append({**a, "ok": ok, "messages": msgs})
-    return {"backup": folder if saved else None, "results": results}
+    return {"backup": folder if saved else None, "results": results, "manual": manual_steps(plugins, actions)}
 
 
 def preview(plugins, desired):
     actions, errors = plan(plugins, desired)
+    app = {p["id"] for p in plugins if p.get("managed") == "app"}
     return {"actions": actions, "errors": errors, "settings": [str(f) for f in settings_files()],
-            "diff": settings_diff(actions)}
+            "diff": settings_diff([a for a in actions if a["id"] not in app]),
+            "manual": manual_steps(plugins, actions)}
 
 
 if __name__ == "__main__":

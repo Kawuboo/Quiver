@@ -11,13 +11,14 @@ servers and an icon file if the plugin ships one.
 """
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import body_first_line, claude_home, frontmatter, read_json, tokens, vault_dir  # noqa: E402
+from common import body_first_line, claude_home, quiver_home, frontmatter, read_json, tokens, vault_dir  # noqa: E402
 
 ICON_EXT = (".svg", ".png", ".webp", ".jpg", ".jpeg", ".ico", ".gif")
 ICON_FILES = ["icon", "logo", "assets/icon", "assets/logo", ".claude-plugin/icon", ".claude-plugin/logo",
@@ -193,14 +194,42 @@ def _from_disk():
     return out
 
 
+def app_dirs():
+    """Where the Claude desktop app keeps plugins installed from its catalog."""
+    roots = [Path(os.environ["APPDATA"]) / "Claude"] if os.environ.get("APPDATA") else []
+    roots += [Path.home() / "Library" / "Application Support" / "Claude", Path.home() / ".config" / "Claude"]
+    return [r / "rpm" for r in roots]
+
+
+def _from_app():
+    """Catalog plugins of the desktop app: rpm/<account>/<org>/manifest.json lists plugin_<id> folders.
+
+    The app turns these on and off itself, so Quiver can read and stash them but not toggle them.
+    """
+    out, states = [], read_json(quiver_home() / "app_states.json", {}) or {}
+    for root in app_dirs():
+        for manifest in sorted(root.glob("*/*/manifest.json")):
+            for entry in (read_json(manifest, {}) or {}).get("plugins") or []:
+                folder = manifest.parent / str(entry.get("id", ""))
+                name = (read_json(folder / ".claude-plugin" / "plugin.json", {}) or {}).get("name")
+                if name:
+                    pid = f"{name}@app"
+                    out.append({"id": pid, "scope": "app", "installPath": str(folder), "managed": "app",
+                                "label": entry.get("displayName") or name,
+                                "enabled": states.get(pid) != "disabled"})
+    return out
+
+
 def installed():
-    """Installed plugins: from `claude plugin list --json` when the CLI exists, else from ~/.claude on disk."""
-    exe = claude_cli()
+    """Installed plugins: Claude Code's (CLI, else ~/.claude on disk) plus the desktop app's catalog plugins."""
+    exe, found = claude_cli(), None
     if exe:
         out = subprocess.run([exe, "plugin", "list", "--json"], capture_output=True, text=True, timeout=60)
         if out.returncode == 0:
-            return [p for p in json.loads(out.stdout) if p.get("installPath")]
-    return _from_disk()
+            found = [p for p in json.loads(out.stdout) if p.get("installPath")]
+    found = _from_disk() if found is None else found
+    names = {p["id"].split("@")[0] for p in found}
+    return found + [p for p in _from_app() if p["id"].split("@")[0] not in names]
 
 
 def scan_all(plugin_dir=None):
@@ -209,7 +238,7 @@ def scan_all(plugin_dir=None):
         plugins = [scan_plugin(r) for r in roots]
     else:
         plugins = [scan_plugin(p["installPath"], p["id"], p.get("enabled", True), p.get("scope"))
-                   for p in installed()]
+                   | {"managed": p.get("managed"), "label": p.get("label")} for p in installed()]
     stashed = {d.name for d in vault_dir().iterdir() if d.is_dir()} if vault_dir().exists() else set()
     for p in plugins:
         p["stashed"] = p["name"] in stashed
