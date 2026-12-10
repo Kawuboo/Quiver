@@ -53,7 +53,9 @@ def payload(state):
     } for p in plugins]
     return {"plugins": view, "gatekeeper_cost": max(gate, 60),
             "profiles": read_json(quiver_home() / "profiles.json", {}),
-            "searched": [] if view else scanner.searched()}
+            "searched": [] if view else scanner.searched(),
+            "version": read_json(PLUGIN_ROOT / ".claude-plugin" / "plugin.json", {}).get("version"),
+            "root": str(PLUGIN_ROOT)}
 
 
 def make_handler(state):

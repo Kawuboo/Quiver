@@ -129,7 +129,7 @@ pre{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;f
   </div>
 
   <section class="card"><ul class="list" id="list"><li class="empty">Scanning plugins…</li></ul></section>
-  <p class="small muted" style="margin-top:14px">Costs are what each plugin adds to every session (descriptions of its skills, agents and commands, about 4 characters per token). Text injected by hooks and MCP tool definitions isn't counted.</p>
+  <p class="small muted" style="margin-top:14px">Costs are what each plugin adds to every session (descriptions of its skills, agents and commands, about 4 characters per token). Text injected by hooks and MCP tool definitions isn't counted. <span id="ver"></span></p>
 </div>
 
 <div class="bar-apply" id="applybar" role="region" aria-label="Pending changes">
@@ -352,7 +352,7 @@ $("sv-list").addEventListener("click", async e => {
 async function load() {
   try {
     const d = await api("/api/state");
-    plugins = d.plugins.sort((a, b) => b.cost - a.cost); searched = d.searched || [];
+    plugins = d.plugins.sort((a, b) => b.cost - a.cost); searched = d.searched || []; $("ver").textContent = `Quiver ${d.version} · ${d.root}`;
     disk = Object.fromEntries(plugins.map(p => [p.id, p.state]));
     states = {...disk}; custom = d.profiles || {}; profile = "Current";
     all();
