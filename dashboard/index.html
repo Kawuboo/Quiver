@@ -262,7 +262,7 @@ function renderList() {
       <fieldset class="seg"><legend>${esc(p.name)} state</legend>${opts.map(s =>
         `<label><input type="radio" name="s${i}" value="${s}" data-id="${esc(p.id)}"${states[p.id] === s ? " checked" : ""}>${LABEL[s]}</label>`).join("")}</fieldset>
     </li>`;
-  }).join("") || `<li class="empty">No plugin matches “${esc(q)}”.</li>`;
+  }).join("") || `<li class="empty">${plugins.length ? `No plugin matches “${esc(q)}”.` : "No installed plugins found. Quiver looks in your Claude Code config folder (CLAUDE_CONFIG_DIR or ~/.claude)."}</li>`;
 }
 
 function changes() { return plugins.filter(p => states[p.id] !== disk[p.id]); }

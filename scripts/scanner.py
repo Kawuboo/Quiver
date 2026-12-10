@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import body_first_line, frontmatter, read_json, tokens, vault_dir  # noqa: E402
+from common import body_first_line, claude_home, frontmatter, read_json, tokens, vault_dir  # noqa: E402
 
 ICON_EXT = (".svg", ".png", ".webp", ".jpg", ".jpeg", ".ico", ".gif")
 ICON_FILES = ["icon", "logo", "assets/icon", "assets/logo", ".claude-plugin/icon", ".claude-plugin/logo",
@@ -173,7 +173,7 @@ def claude_cli():
 
 def _from_disk():
     """Installed plugins read from ~/.claude when the CLI isn't available."""
-    base = Path.home() / ".claude"
+    base = claude_home()
     enabled = (read_json(base / "settings.json", {}) or {}).get("enabledPlugins", {}) or {}
     out = []
     data = read_json(base / "plugins" / "installed_plugins.json", {}) or {}

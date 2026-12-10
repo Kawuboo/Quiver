@@ -7,9 +7,21 @@ from pathlib import Path
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
 
+def claude_home():
+    """Claude Code's config folder: $CLAUDE_CONFIG_DIR, else the one Quiver itself was installed into
+    (<config>/plugins/cache/...; the desktop app may not use ~/.claude), else ~/.claude."""
+    if os.environ.get("CLAUDE_CONFIG_DIR"):
+        return Path(os.environ["CLAUDE_CONFIG_DIR"])
+    parts = PLUGIN_ROOT.parts
+    for i in range(len(parts) - 2, 0, -1):
+        if parts[i] == "plugins" and parts[i + 1] == "cache":
+            return Path(*parts[:i])
+    return Path.home() / ".claude"
+
+
 def quiver_home():
     """Where the vault, profiles and backups live. Outside the plugin folder so plugin updates don't wipe it."""
-    return Path(os.environ.get("QUIVER_HOME") or Path.home() / ".claude" / "quiver")
+    return Path(os.environ.get("QUIVER_HOME") or claude_home() / "quiver")
 
 
 def gatekeeper_path():

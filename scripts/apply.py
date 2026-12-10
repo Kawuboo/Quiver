@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scanner  # noqa: E402
 import stash as stash_mod  # noqa: E402
-from common import quiver_home, read_json, write_json  # noqa: E402
+from common import claude_home, quiver_home, read_json, write_json  # noqa: E402
 
 STATES = ("active", "stashed", "disabled")
 
@@ -60,7 +60,7 @@ def plan(plugins, desired):
 def settings_files(cwd=None):
     """Settings files `claude plugin enable/disable` may write to."""
     cwd = Path(cwd or Path.cwd())
-    return [f for f in (Path.home() / ".claude" / "settings.json",
+    return [f for f in (claude_home() / "settings.json",
                         cwd / ".claude" / "settings.json",
                         cwd / ".claude" / "settings.local.json") if f.exists()]
 
@@ -81,7 +81,7 @@ def backup(cwd=None):
     dest = quiver_home() / "backups" / stamp
     saved = []
     for f in settings_files(cwd):
-        target = dest / (("user-" if f.parent.parent == Path.home() else "project-") + f.name)
+        target = dest / (("user-" if f.parent == claude_home() else "project-") + f.name)
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(f, target)
         saved.append(str(target))
@@ -90,7 +90,7 @@ def backup(cwd=None):
 
 def _settings_write(verb, pid):
     """What `claude plugin enable|disable` does at user scope, for machines without the CLI."""
-    path = Path.home() / ".claude" / "settings.json"
+    path = claude_home() / "settings.json"
     data = read_json(path, {}) if path.exists() else {}
     if not isinstance(data, dict):
         return False, f"{path} is not valid JSON; left untouched."
