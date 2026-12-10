@@ -241,6 +241,7 @@ function renderProfiles() {
 
 function labels(p) {
   const out = [];
+  if (p.managed === "app") out.push(["app", "Installed from the Claude app. Quiver can stash it, but you switch it on or off yourself in Claude › Plug-ins."]);
   if (p.hooks) out.push(["hook", "Runs a hook at every session start, so it can't be lazy-loaded. Active or Disabled only."]);
   if (p.mcp.length) out.push(["MCP", p.stashable
     ? `Connectors (${p.mcp.join(", ")}) don't load while stashed. Its skills still work.`

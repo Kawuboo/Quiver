@@ -22,9 +22,9 @@ Changes made with Apply take effect after Claude Code is restarted.
 Some plugins are stashed in the quiver instead of loading at startup. Their skills,
 agents and commands still work: load them on demand from the vault.
 
-Vault: `~/.claude/quiver/vault`
+Vault: `/root/.claude/quiver/vault`
 
-1. Read `~/.claude/quiver/vault/CATALOG.md` (one line per stashed plugin) and pick the plugin that fits the task.
+1. Read `/root/.claude/quiver/vault/CATALOG.md` (one line per stashed plugin) and pick the plugin that fits the task.
 2. Read that plugin's `INDEX.md`. It lists every skill, agent and command with its description.
 3. Read the matching file (for a skill, its `SKILL.md`) and follow it exactly as if it were loaded natively.
    Relative links inside it resolve from that file's folder.
