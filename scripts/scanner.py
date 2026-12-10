@@ -204,9 +204,10 @@ def app_dirs():
 def _from_app():
     """Catalog plugins of the desktop app: rpm/<account>/<org>/manifest.json lists plugin_<id> folders.
 
-    The app turns these on and off itself, so Quiver can read and stash them but not toggle them.
+    The app keeps its own on/off switch in the user's account; `"<name>@inline": false` in
+    ~/.claude/settings.json makes Claude Code skip the plugin anyway (checked on Windows, app 18.5).
     """
-    out = []
+    out, flags = [], (read_json(claude_home() / "settings.json", {}) or {}).get("enabledPlugins") or {}
     for root in app_dirs():
         for folder in sorted(root.glob("*/*/plugin_*")):
             # manifest ids may or may not carry the plugin_ prefix of the folder name
@@ -215,10 +216,10 @@ def _from_app():
             label = names.get(folder.name.removeprefix("plugin_"))
             name = ((read_json(folder / ".claude-plugin" / "plugin.json", {}) or {}).get("name")
                     or (label or folder.name).lower().replace(" ", "-"))
-            pid = f"{name}@app"
+            pid = f"{name}@inline"  # the id Claude Code gives plugins the app hands to a session
             out.append({"id": pid, "scope": "app", "installPath": str(folder), "managed": "app",
                         "label": label or name,
-                        "enabled": True})  # the real state lives in the user's Claude account; never guess it
+                        "enabled": flags.get(pid) is not False})
     return out
 
 

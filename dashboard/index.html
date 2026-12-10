@@ -241,7 +241,7 @@ function renderProfiles() {
 
 function labels(p) {
   const out = [];
-  if (p.managed === "app") out.push(["app", "Installed from the Claude app. Quiver can stash it, but you switch it on or off yourself in Claude › Plug-ins."]);
+  if (p.managed === "app") out.push(["app", "Installed from the Claude app. Quiver switches it off for Claude Code sessions through settings.json; the app's own Plug-ins page may still show it on."]);
   if (p.hooks) out.push(["hook", "Runs a hook at every session start, so it can't be lazy-loaded. Active or Disabled only."]);
   if (p.mcp.length) out.push(["MCP", p.stashable
     ? `Connectors (${p.mcp.join(", ")}) don't load while stashed. Its skills still work.`
@@ -296,10 +296,6 @@ $("q").addEventListener("input", renderList);
 $("reset").addEventListener("click", () => { states = {...disk}; profile = "Current"; all(); });
 
 // Review → confirm → apply
-const showManual = m => {
-  $("rv-manual").hidden = !m.length;
-  $("rv-manual-list").innerHTML = m.map(x => `<li><strong>${esc(x.name)}</strong><span>Turn ${x.turn}</span></li>`).join("");
-};
 $("review").addEventListener("click", async () => {
   const want = Object.fromEntries(changes().map(p => [p.id, states[p.id]]));
   $("rv-acts").innerHTML = "<li>Preparing…</li>"; $("rv-diff").textContent = ""; $("rv-note").textContent = "";
@@ -311,7 +307,6 @@ $("review").addEventListener("click", async () => {
     $("rv-diff").innerHTML = pv.diff.length ? pv.diff.map(l => `<span class="${l[0] === "+" ? "add" : "del"}">${esc(l)}</span>`).join("\n") : "No change to settings files.";
     $("rv-note").textContent = (pv.settings.length ? `Backed up first to ~/.claude/quiver/backups: ${pv.settings.join(", ")}. ` : "")
       + "Enable and disable go through `claude plugin`. Restart Claude Code afterwards to load the changes.";
-    showManual(pv.manual || []);
     $("rv-go").disabled = !pv.actions.length || pv.errors.length > 0;
   } catch (err) { $("rv-acts").innerHTML = `<li class="err">${esc(err.message)}</li>`; }
 });
@@ -322,13 +317,12 @@ $("rv-go").addEventListener("click", async () => {
     const bad = res.results.filter(r => !r.ok);
     $("rv-title").textContent = bad.length ? `${bad.length} change${bad.length > 1 ? "s" : ""} failed` : "Done";
     $("rv-acts").innerHTML = res.results.map(r => `<li${r.ok ? "" : ' class="err"'}><strong>${esc(r.name)}</strong><span>${r.ok ? LABEL[r.to] : esc(r.messages.join("; "))}</span></li>`).join("");
-    showManual(res.manual || []);
     $("rv-note").textContent = "Restart Claude Code to load the new plugin set." + (res.backup ? ` Settings backup: ${res.backup}` : "");
     $("rv-diff-wrap").hidden = true; $("rv-go").hidden = true;
     await load();
   } catch (err) { $("rv-title").textContent = "Couldn't apply"; $("rv-note").textContent = err.message; }
 });
-$("dlg-review").addEventListener("close", () => { $("rv-title").textContent = "Review changes"; $("rv-diff-wrap").hidden = false; showManual([]); });
+$("dlg-review").addEventListener("close", () => { $("rv-title").textContent = "Review changes"; $("rv-diff-wrap").hidden = false; });
 
 // Custom profiles
 function renderSaved() {

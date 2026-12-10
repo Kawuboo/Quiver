@@ -270,14 +270,14 @@ class NoCliTests(Sandbox):
         os.environ["APPDATA"] = str(self.tmp / "appdata")
         try:
             app = scanner._from_app()
-            self.assertEqual([(p["id"], p["label"], p["enabled"]) for p in app], [("skilly@app", "Skilly", True)])
-            plugins = [scanner.scan_plugin(app[0]["installPath"], "skilly@app") | {"managed": "app", "label": "Skilly"}]
+            self.assertEqual([(p["id"], p["label"], p["enabled"]) for p in app], [("skilly@inline", "Skilly", True)])
+            plugins = [scanner.scan_plugin(app[0]["installPath"], "skilly@inline") | {"managed": "app", "label": "Skilly"}]
             calls = []
-            res = apply_mod.apply(plugins, apply_mod.plan(plugins, {"skilly@app": "stashed"})[0],
+            res = apply_mod.apply(plugins, apply_mod.plan(plugins, {"skilly@inline": "stashed"})[0],
                                   cli=lambda *a: calls.append(a) or (True, ""))
-            self.assertEqual(calls, [])  # the app owns the toggle: never touch the CLI or settings
-            self.assertEqual(res["manual"], [{"name": "Skilly", "turn": "off"}])
-            self.assertTrue(scanner._from_app()[0]["enabled"])  # Quiver can't switch it off, so it never claims to
+            self.assertEqual(calls, [])  # the CLI doesn't know app plugins: settings.json is written directly
+            self.assertTrue(all(r["ok"] for r in res["results"]))
+            self.assertFalse(scanner._from_app()[0]["enabled"])
         finally:
             os.environ.pop("APPDATA", None)
 
