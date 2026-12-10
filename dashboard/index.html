@@ -197,7 +197,7 @@ setTheme(theme);
 document.querySelector(`#theme input[value=${theme}]`).checked = true;
 $("theme").addEventListener("change", e => setTheme(e.target.value));
 
-let plugins = [], disk = {}, states = {}, custom = {}, profile = "Current";
+let searched = [], plugins = [], disk = {}, states = {}, custom = {}, profile = "Current";
 const DEV = /code|dev|engineer|git|test|debug|front|review|design|plugin|mcp|skill|simplif|feature|superpower|ponytail|deploy|vercel|playground|setup/i;
 const builtin = () => ({
   "Current": {...disk},
@@ -263,7 +263,7 @@ function renderList() {
       <fieldset class="seg"><legend>${esc(p.name)} state</legend>${opts.map(s =>
         `<label><input type="radio" name="s${i}" value="${s}" data-id="${esc(p.id)}"${states[p.id] === s ? " checked" : ""}>${LABEL[s]}</label>`).join("")}</fieldset>
     </li>`;
-  }).join("") || `<li class="empty">${plugins.length ? `No plugin matches “${esc(q)}”.` : "No installed plugins found. Quiver looks in your Claude Code config folder (CLAUDE_CONFIG_DIR or ~/.claude)."}</li>`;
+  }).join("") || `<li class="empty">${plugins.length ? `No plugin matches “${esc(q)}”.` : "No installed plugins found. Quiver looked in:" + searched.map(x => `<br><code>${esc(x.path)}</code> (${x.found})`).join("")}</li>`;
 }
 
 function changes() { return plugins.filter(p => states[p.id] !== disk[p.id]); }
@@ -352,7 +352,7 @@ $("sv-list").addEventListener("click", async e => {
 async function load() {
   try {
     const d = await api("/api/state");
-    plugins = d.plugins.sort((a, b) => b.cost - a.cost);
+    plugins = d.plugins.sort((a, b) => b.cost - a.cost); searched = d.searched || [];
     disk = Object.fromEntries(plugins.map(p => [p.id, p.state]));
     states = {...disk}; custom = d.profiles || {}; profile = "Current";
     all();

@@ -208,15 +208,17 @@ def _from_app():
     """
     out, states = [], read_json(quiver_home() / "app_states.json", {}) or {}
     for root in app_dirs():
-        for manifest in sorted(root.glob("*/*/manifest.json")):
-            for entry in (read_json(manifest, {}) or {}).get("plugins") or []:
-                folder = manifest.parent / str(entry.get("id", ""))
-                name = (read_json(folder / ".claude-plugin" / "plugin.json", {}) or {}).get("name")
-                if name:
-                    pid = f"{name}@app"
-                    out.append({"id": pid, "scope": "app", "installPath": str(folder), "managed": "app",
-                                "label": entry.get("displayName") or name,
-                                "enabled": states.get(pid) != "disabled"})
+        for folder in sorted(root.glob("*/*/plugin_*")):
+            # manifest ids may or may not carry the plugin_ prefix of the folder name
+            names = {str(e.get("id", "")).removeprefix("plugin_"): e.get("displayName")
+                     for e in (read_json(folder.parent / "manifest.json", {}) or {}).get("plugins") or []}
+            label = names.get(folder.name.removeprefix("plugin_"))
+            name = ((read_json(folder / ".claude-plugin" / "plugin.json", {}) or {}).get("name")
+                    or (label or folder.name).lower().replace(" ", "-"))
+            pid = f"{name}@app"
+            out.append({"id": pid, "scope": "app", "installPath": str(folder), "managed": "app",
+                        "label": label or name,
+                        "enabled": states.get(pid) != "disabled"})
     return out
 
 
@@ -230,6 +232,15 @@ def installed():
     found = _from_disk() if found is None else found
     names = {p["id"].split("@")[0] for p in found}
     return found + [p for p in _from_app() if p["id"].split("@")[0] not in names]
+
+
+def searched():
+    """Folders Quiver looks in, with how many plugins each holds: shown when nothing is found."""
+    home = claude_home() / "plugins"
+    out = [(home / "installed_plugins.json", len((read_json(home / "installed_plugins.json", {}) or {}).get("plugins") or {})),
+           (home / "synced", len(list(home.glob("synced/*/*"))))]
+    return [{"path": str(p), "found": n} for p, n in out] + [
+        {"path": str(r), "found": len(list(r.glob("*/*/plugin_*")))} for r in app_dirs()]
 
 
 def scan_all(plugin_dir=None):

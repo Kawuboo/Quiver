@@ -266,7 +266,7 @@ class NoCliTests(Sandbox):
         org = self.tmp / "appdata" / "Claude" / "rpm" / "acct" / "org"
         shutil.copytree(self.plugins / "skilly", org / "plugin_01x")
         (org / "manifest.json").write_text(json.dumps({"plugins": [
-            {"id": "plugin_01x", "displayName": "Skilly"}, {"id": "plugin_gone"}]}))
+            {"id": "01x", "displayName": "Skilly"}, {"id": "gone"}]}))
         os.environ["APPDATA"] = str(self.tmp / "appdata")
         try:
             app = scanner._from_app()

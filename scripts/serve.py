@@ -52,7 +52,8 @@ def payload(state):
         "skills": len(p["skills"]), "agents": len(p["agents"]), "commands": len(p["commands"]),
     } for p in plugins]
     return {"plugins": view, "gatekeeper_cost": max(gate, 60),
-            "profiles": read_json(quiver_home() / "profiles.json", {})}
+            "profiles": read_json(quiver_home() / "profiles.json", {}),
+            "searched": [] if view else scanner.searched()}
 
 
 def make_handler(state):
