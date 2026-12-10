@@ -72,12 +72,46 @@ session start ──> quiver skill (one description naming every stashed skill)
 
 ## Install
 
+You need Python 3 (Windows: `winget install Python.Python.3.12`).
+
+**Claude desktop app:** Plug-ins › Add from a repository › `Kawuboo/quiver`, install **Quiver**, then quit
+the app completely (tray icon › Quit) and reopen it.
+
+**Claude Code CLI:**
+
 ```
-claude plugin marketplace add /path/to/quiver
+claude plugin marketplace add Kawuboo/quiver
 claude plugin install quiver@quiver
 ```
 
 Restart Claude Code. To try it without installing: `claude --plugin-dir /path/to/quiver`.
+
+**Updating:** the app doesn't refresh the marketplace on its own. Sync the `quiver` marketplace
+(or `claude plugin marketplace update quiver`), remove and reinstall Quiver, then restart. The
+dashboard footer shows the version that's running.
+
+## Quick start
+
+Plugins are loaded when a session starts, so Quiver works *between* sessions, not during one.
+Set it up once, before you start working on a project:
+
+1. Open any session and type **`/quiver`**. The dashboard opens in your browser.
+2. Pick a profile (*Minimal* stashes everything that can be stashed) or set each plugin yourself,
+   then **Review and apply**.
+3. **Quit and reopen** Claude (in the desktop app, from the tray icon), then start a **new** session.
+   Type `/context` before and after to see the difference.
+4. Work as usual. Ask for something a stashed plugin does ("run an SEO audit of my site") and Quiver
+   loads that skill from the vault on the spot.
+
+Your choice is saved: every later session starts light. Come back to `/quiver` only to change it,
+for example to make a plugin *Active* again when you need its connectors (stashed plugins bring back
+their skills, not their MCP connectors), or after installing new plugins.
+
+| State | At session start | When you need it |
+|---|---|---|
+| **Active** | loaded (costs tokens) | ready |
+| **Stashed** | not loaded | Quiver loads the skill from the vault |
+| **Disabled** | not loaded | not available until you make it Active |
 
 ## Use it
 
