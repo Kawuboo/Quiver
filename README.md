@@ -21,6 +21,21 @@ Measured on a real setup of 28 plugins (chars ÷ 4 of what Claude Code preloads)
 | *Dev* profile (dev plugins active, 8 stashed) | **11,807 tokens** (45% saved) |
 | *Minimal* profile (all 21 stashable plugins stashed) | **7,270 tokens** (66% saved) |
 
+Checked with `/context` in the Claude desktop app on Windows (30 plugins from the app's catalog),
+a new session before and after *Minimal*:
+
+| `/context` line | Before | After |
+|---|---|---|
+| MCP server instructions | 9.2k | 4.8k |
+| Custom agents | 3.8k (27) | 1.2k (13) |
+| Skills | 9.9k | 8.6k |
+| MCP tools loaded | 20.6k (365) | 19.7k (277) |
+| MCP tools deferred | 240.6k | 146.3k |
+
+About 9k tokens less at every session start. Skills barely move because Claude Code caps the skills
+list: with 30 plugins it was full and truncated, so the space freed goes to fuller descriptions.
+After that, asking for an SEO audit loaded `marketing/seo-audit` from the vault.
+
 What remains in *Minimal* is the plugins that can't be lazy-loaded (hooks or local MCP servers,
 4,488 of them from one plugin) plus the gatekeeper skill (about 250 tokens).
 
